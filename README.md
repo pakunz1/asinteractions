@@ -97,7 +97,7 @@ python as_scoring.py \
 | `--maternal-cutoff` | enhancer is maternal if AR ≥ value  | `0.7` |
 | `--paternal-cutoff` | enhancer is paternal if AR ≤ value  | `0.3` |
 
-The cut-offs must satisfy `0 ≤ paternal-cutoff < maternal-cutoff ≤ 1` and `gabc-cutoff ≤ 0`
+The cut-offs must satisfy `0 ≤ paternal-cutoff < maternal-cutoff ≤ 1` and `gabc-cutoff ≥ 0`
 
 ---
 
