@@ -44,6 +44,8 @@ def parse_args():
 
     parser.add_argument("-s", "--stare", required=True,
                         help="STARE scored interactions file")
+    parser.add_argument("-i", "--geneinfo", required=True,
+                        help="STARE GeneInfo file")
     parser.add_argument("-g", "--genes-ar", required=True,
                         help="Allelome.PRO2 locus_table.txt of the genes (RNA-seq)")
     parser.add_argument("-p", "--peaks-ar", required=True,
@@ -63,7 +65,7 @@ def parse_args():
     args = parser.parse_args()
 
     # Checking the input
-    for path in (args.stare, args.genes_ar, args.peaks_ar):
+    for path in (args.stare, args.genes_ar, args.peaks_ar, args.geneinfo):
         if not os.path.isfile(path):
             parser.error(f"File not found: {path}")
     if not 0 <= args.paternal_cutoff < args.maternal_cutoff <= 1:
@@ -77,8 +79,8 @@ def parse_args():
 def main():
     args = parse_args()
 
-    stare, genes_ar, peaks_ar = readingFiles(args.stare, args.genes_ar, args.peaks_ar)
-    stare = mergingARinfo(stare, genes_ar, peaks_ar)
+    stare, geneinfo, genes_ar, peaks_ar = readingFiles(args.stare, args.geneinfo, args.genes_ar, args.peaks_ar)
+    stare = mergingARinfo(stare, genes_ar, peaks_ar, geneinfo)
     stare = filterStareInteractions(stare, args.gabc_cutoff)
 
     if stare.empty:

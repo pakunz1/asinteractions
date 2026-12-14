@@ -12,26 +12,29 @@ These functions are imported by as_scoring.py and are shared by all four approac
 import numpy as np
 import pandas as pd
 
-def readingFiles(stare_path, genes_ar_path, peaks_ar_path):
+def readingFiles(stare_path,geneinfo_path, genes_ar_path, peaks_ar_path):
     """
     Reading the tab-separated input files as pandas dataframes.
     :param stare_path: path to the STARE scored_interactions file
+    :param geneinfo_path: path to the STARE GeneInfo file
     :param genes_ar_path: path to the Allelome.PRO2 locus_table of the genes (RNA-seq)
     :param peaks_ar_path: path to the Allelome.PRO2 locus_table of the peaks (H3K27ac ChIP-seq)
     :return: the files as pandas dataframes
     """
-    # reading STARE result file
+    # reading STARE result files
     stare = pd.read_csv(stare_path, sep="\t", low_memory=False)
+    geneinfo = pd.read_csv(geneinfo_path, sep="\t", low_memory=False)
     # reading Allelome.PRO2 result file for gene AR values
     genes_ar = pd.read_csv(genes_ar_path, sep="\t")
     # reading Allelome.PRO2 result file for peak AR values
     peaks_ar = pd.read_csv(peaks_ar_path, sep="\t")
-    return stare, genes_ar, peaks_ar
+    return stare,geneinfo, genes_ar, peaks_ar
 
 
-def mergingARinfo(stare, genes_ar, peaks_ar):
+def mergingARinfo(stare, genes_ar, peaks_ar, geneinfo):
     """
-    Adding the AR of the gene and the AR + name of the peak to the STARE file.
+    Adding the AR of the gene and the AR + name of the peak and
+    adding the number of enhancers per gene from the STARE GeneInfo file to the STARE file.
     :param stare: STARE dataframe
     :param genes_ar: Allelome.PRO2 dataframe of the genes
     :param peaks_ar: Allelome.PRO2 dataframe of the peaks
@@ -39,6 +42,13 @@ def mergingARinfo(stare, genes_ar, peaks_ar):
     """
     stare = stare.copy()
     peaks_ar = peaks_ar.copy()
+
+   # Adding the total enhancer counts from geneinfo file
+    enhancer_counts = geneinfo[["Ensembl ID", "#ENHANCER"]].rename(
+        columns={"#ENHANCER": "nEnhancer_STARE"})
+    enhancer_counts = enhancer_counts.drop_duplicates("Ensembl ID")
+
+    stare = stare.merge(enhancer_counts, on="Ensembl ID", how="left")
 
     # Adding the AR of the gene by using the "Ensembl ID" without version number
     stare["gene_id"] = stare["Ensembl ID"].str.replace(r"\..*$", "", regex=True)
