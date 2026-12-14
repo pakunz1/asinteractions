@@ -1,64 +1,203 @@
 # asinteractions
-This repository contains the code of the bachelor thesis "Enabling allele-specific analysis of epigenome data".
 
-This repository requires the output files of STARE and Allelome.PRO2 and uses the AR (allelic ratio) information as well as the predicted gene-enhancer interactions by STARE to calculate different approaches of allele-specific modified gABC scores.
+**Allele-specific modification of the gABC score for enhancer–gene interactions**
 
-1. Installation
-The source code is provided as GitHub repository. It needs to be download and unzipped and then be runned via the terminal.
+This repository contains the code of the bachelor thesis
+*"Enabling allele-specific analysis of epigenome data"* 
+
+[STARE](https://github.com/SchulzLab/STARE) predicts enhancer–gene interactions with the generalized
+Activity-by-Contact (gABC) score, but it does not consider on which allele an enhancer is active.
+asinteractions adds this information: it combines the gABC scores from STARE with the allelic ratios (AR)
+of genes and enhancer peaks from [Allelome.PRO2](https://github.com/AndergassenLab/Allelome.LINK/) and calculates
+allele-specific scores with two approaches:
+
+- **Approach 1 – Allelic Enhancer Activity Distance:** splits the gABC score of every interaction between
+  the two alleles according to the AR of the enhancer and uses the difference between both alleles.
+- **Approach 2 – Allelic Enhancer Counts per Gene:** counts the allele-specific enhancers of a gene and
+  weights this count by their summed gABC scores.
+
+Each approach exists in a **maternal/paternal** version and an **absolute** version
+
+---
+
+## 1. Installation
+
+```bash
 git clone https://github.com/pakunz1/asinteractions.git
 cd asinteractions
-1.1 Dependencies
-numpy and panda
-1.2 Content of the repository
-The github repository contains the following files:
-README.md Markdown file with the description of asinteractions
-as_scoring einstieg in repository reading flags
-merge_filter_flies.py merging STARE output with Allelome.PRO2 output and applying gABC cut off as well as only keeping rows with genes having AR values
-approach_1_absolute_version.py "Allelic Enhancer Activity Distance" Approach the absolute version
-approach_1_maternal_paternal_version.py "Allelic Enhancer Activity Distance" Approach the maternal/paternal specific version
-approach_2_absolute_version.py "Allelic Enhancer Counts per Gene " Approach the absolute version
-approach_2_maternal_paternal_version.py "Allelic Enhancer Counts per Gene" Approach the maternal/paternal specific version
+```
 
-3. Run Repository
-To run asinteractions, the input files as described below are required.(2.1) The script can be runned by the following command in the terminal:
+**Requirements:** Python ≥ 3.8, [numpy], [pandas]
+
+---
+
+## 2. Input
+
+### 2.1 Workflow
+
+![Workflow](docs/workflow.png)
+
+*Merging, filtering and allele-specific modification of the STARE output. The STARE interactions are extended
+with the number of enhancers per gene (from the GeneInfo file), the gene AR (via the Ensembl ID) and the peak AR (via the peak position). Interactions with gABC < 0.02 and
+genes without an AR value are removed. The result is then used to calculate the chosen approaches.*
+
+
+### 2.2 Input files
+
+| Tool | Input data | Output used here |
+|---|---|---|
+| **STARE** | H3K27ac peak file, gene annotation (GTF) | `*_scoredInteractions.txt`, `*_GeneInfo.txt` |
+| **Allelome.PRO2** | RNA-seq BAM + gene annotation (BED) + phased SNP file (BED) | `locus_table.txt` (genes) |
+| **Allelome.PRO2** | H3K27ac ChIP-seq BAM + peak file (BED6) + phased SNP file (BED) | `locus_table.txt` (peaks) |
+
+### 2.3 Required columns
+
+| Flag | File | Required columns |
+|---|---|---|
+| `--stare` | STARE scored interactions | `Ensembl ID`, `PeakID`, `ABC-Score` |
+| `--geneinfo` | STARE GeneInfo | `Ensembl ID`, `#ENHANCER` |
+| `--genes-ar` | Allelome.PRO2 locus table of RNA-seq| `name`, `allelic_ratio` |
+| `--peaks-ar` | Allelome.PRO2 locus table of ChIP-seq | `chr`, `start`, `end`, `name`, `allelic_ratio` |
+
+**Matching of the files**
+- **GeneInfo:** the number of enhancers per gene (`#ENHANCER`) is matched to the STARE file via the full `Ensembl ID`.
+- **Genes:** the version suffix of `Ensembl ID` is removed  and matched to `name` of the gene locus table.
+- **Peaks:** `PeakID` in the STARE file has the format `chr:start-end`. For the peak locus table, this ID is built from `chr`, `start` and `end`.
+
+---
+
+## 3. Usage
+
+```bash
 python as_scoring.py \
-    --stare    stare_file \
-    --genes-ar gene_ar_file \
-    --peaks-ar peak_ar_file \
-    --approach version \
-    --output   output_name \
-    --gabc-cutoff value \
-    --maternal-cutoff value \
-    --paternal-cutoff value
- python run.py --help lists all options.  
+    --stare    scoredInteractions.txt \
+    --geneinfo GeneInfo.txt \
+    --genes-ar rna_locus_table.txt \
+    --peaks-ar peak_locus_table.txt \
+    --approach selected_approach \
+    --output   output folder \
+    --gabc-cutoff x \
+    --maternal-cutoff x \
+    --paternal-cutoff x
+```
 
-2.1 Input files
-Four different files are required as an input:
-- Output of STARE for RNA-seq and ChIP-seq : scored_interactions.txt
-- Output of STARE for RNA-seq and ChIP-seq  : GeneInfo.txt
-- Output of Allelome.PRO2 for RNA-seq : locus_table.txt
-- Output of Allelome.PRO2 for ChIP-seq : locus_table.txt
-The STARE scored_interactions file needs the columns:
-The STARE GeneInfo file needs the columns:
-The Allelome.PRO2 RNA-seq file needs the columns :
-The Allelome.PRO2 for ChIP-seq file needs the columns :
-2.2 Input flags:
-  Flag	Meaning	Default
--s, --stare	STARE scored interactions file	required
--g, --genes-ar	Allelome.PRO2 locus table of the genes (RNA-seq)	required
--p, --peaks-ar	Allelome.PRO2 locus table of the peaks (H3K27ac ChIP-seq)	required
--a, --approach	a1_mp, a1_abs, a2_mp, a2_abs	required
--o, --output	output file (tab-separated)	required
---gabc-cutoff	minimal ABC-Score of an interaction	0.02
---maternal-cutoff	AR_peak ≥ value → maternal enhancer (approach 2)	0.7
---paternal-cutoff	AR_peak ≤ value → paternal enhancer (approach 2)	0.3
-2.3 Approach Selection:
-  Name	File	Description
-a1_mp	approach1_maternal_paternal_version.py	gmABC = ABC·AR, gpABC = ABC·(1−AR), delta = gmABC − gpABC
-a1_abs	approach1_absolute_version.py	same with the ABC-Score scaled per gene, |delta| and sum(|delta|) per gene
-a2_mp	approach2_maternal_paternal_version.py	counts and scaled ABC sums of maternal/paternal enhancers per gene, prediction +1 / 0 / −1
-a2_abs	approach2_absolute_version.py	counts and scaled ABC sums of allele-specific enhancers per gene (as_value)
-2.3 Output files
-  <img width="454" height="139" alt="image" src="https://github.com/user-attachments/assets/21b441ee-9eee-416f-9fcd-70b5b44908c4" />
-  <img width="407" height="351" alt="image" src="https://github.com/user-attachments/assets/2b0ab4ab-409a-450a-8b7c-8a9452733a1f" />
+`python as_scoring.py --help` lists all options.
 
+### 3.1 Flags
+
+| Flag | Description | Default |
+|---|---|---|
+| `-s`, `--stare` | STARE scored_interactions.txt file | *required* |
+| `-i`, `--geneinfo` | STARE GeneInfo.txt file | *required* |
+| `-g`, `--genes-ar` | Allelome.PRO2 locus_table.txt of the genes (RNA-seq) | *required* |
+| `-p`, `--peaks-ar` | Allelome.PRO2 locus_table.txt of the peaks (H3K27ac ChIP-seq) | *required* |
+| `-a`, `--approach` | `a1_mp`, `a1_abs`, `a2_mp` or `a2_abs` | *required* |
+| `-o`, `--output` | output directory and file name, saved as tab-separated `.txt` | *required* |
+| `--gabc-cutoff` | cut-off for gABC score of enhancer–gene interactions | `0.02` |
+| `--maternal-cutoff` | enhancer is maternal if AR ≥ value  | `0.7` |
+| `--paternal-cutoff` | enhancer is paternal if AR ≤ value  | `0.3` |
+
+The cut-offs must satisfy `0 ≤ paternal-cutoff < maternal-cutoff ≤ 1` and `gabc-cutoff ≤ 0`
+
+---
+
+## 4. Approaches
+
+| Name | Approach | Version | 
+|---|---|---|---|---|
+| `a1_mp` | Allelic Enhancer Activity Distance | maternal/paternal version | 
+| `a1_abs` | Allelic Enhancer Activity Distance | absolute version | 
+| `a2_mp` | Allelic Enhancer Counts per Gene | maternal/paternal version |
+| `a2_abs` | Allelic Enhancer Counts per Gene | absolute version | 
+
+**Notation:** $r$ = enhancer, $g$ = gene, $R_g$ = all enhancers of gene $g$ after the gABC cut-off,
+$AR_r$ = allelic ratio of enhancer $r$.
+
+---
+
+## 5. Output
+
+The output is a tab-separated `.txt` file with one row per enhancer–gene interaction. It contains all columns
+of the filtered STARE file plus the following columns. Gene-level values are repeated for every enhancer of the gene.
+
+**Added for all approaches**
+
+| Column | Description |
+|---|---|
+| `nEnhancer_STARE` | number of enhancers of the gene from the STARE GeneInfo file  |
+| `gene_id` | Ensembl ID without version |
+| `AR_gene` | allelic ratio of the gene (RNA-seq) |
+| `peak_name` | name of the peak in the Allelome.PRO2 table |
+| `AR_peak` | allelic ratio of the enhancer peak (H3K27ac ChIP-seq) |
+
+**Approach 1 maternal/paternal specific version**
+
+| Column | Symbol | Description |
+|---|---|---|---|
+| `gmABC` | $gABC_{r,g,m}$ | maternal gABC score |
+| `gpABC` | $gABC_{r,g,p}$ | paternal gABC score |
+| `delta` | $\Delta^1_{r,g}$ | difference of maternal and paternal gABC score |
+
+**Approach 1 absolute version**
+
+| Column | Symbol | Description |
+|---|---|---|---|
+| `gmABC` | $gABC_{r,g,m}$ | maternal gABC score |
+| `gpABC` | $gABC_{r,g,p}$ | paternal gABC score |
+| `delta` | $\Delta^1_{r,g}$ | difference of maternal and paternal gABC score |
+| `gene_sum(ABC)` | $\sum_{i \in R_g} gABC_{i,g}$ | `a1_abs` | sum of gABC scores of the gene |
+| `ABC_scaled` | $gABC^{scaled}_{r,g}$  | gABC score scaled per gene |
+| `\|delta\|` | $\|\Delta^1_{r,g}\|$ |  absolute scaled difference per interaction |
+| `sum(\|delta\|)_perGene` | $\|\Delta^1_g\|$ | sum of \|delta\| per gene |
+
+**Approach 2 maternal/paternal specific version**
+
+| Column | Symbol | Description |
+|---|---|---|---|
+| `nEnhancer` | $\|R_g\|$ | number of enhancers of the gene after the gABC cut-off |
+| `gene_sum(ABC)` | $\sum_{i \in R_g} gABC_{i,g}$ | sum of gABC scores of the gene |
+| `ABC_scaled` | $gABC^{scaled}_{r,g}$ | gABC score scaled per gene |
+| `nEnhancer_m` / `nEnhancer_p` | $n^m_g$ / $n^p_g$ |  number of maternal / paternal enhancers |
+| `sum(gABC)m` / `sum(gABC)p` | $S^m_g$ / $S^p_g$ | summed scaled gABC of maternal / paternal enhancers |
+| `maternal_value` / `paternal_value` | $M_g$ / $P_g$ | maternal / paternal gene score |
+| `dist_m_p` | $\Delta^2_g$ | difference of maternal and paternal score |
+| `prediction_value` |  +1 maternal, −1 paternal, 0 biallelic (sign of $\Delta^2_g$) |
+
+**Approach 2 absolute version**
+
+| Column | Symbol | Version | Description |
+|---|---|---|---|
+| `nEnhancer` | $\|R_g\|$ | both | number of enhancers of the gene after the gABC cut-off |
+| `gene_sum(ABC)` | $\sum_{i \in R_g} gABC_{i,g}$ | both | sum of gABC scores of the gene |
+| `ABC_scaled` | $gABC^{scaled}_{r,g}$ | both | gABC score scaled per gene |
+| `nEnhancer_a` | $n^a_g$ | `a2_abs` | number of allele-specific enhancers |
+| `sum(gABC)a` | $S^a_g$ | `a2_abs` | summed scaled gABC of allele-specific enhancers |
+| `as_value` | $A_g$ | `a2_abs` | allele-specific gene score |
+
+---
+
+## 6. Recommended cut-offs for classification
+
+asinteractions calculates the scores but does not apply a final classification cut-off. In the thesis, the following gene-level cut-offs were chosen with precision–recall
+analyses against the gene AR from Allelome.PRO2:
+
+| Approach | Column | Maternal  | Paternal | allele-specific |
+|---|---|---|---|
+| `a1_mp` | `delta` summed per gene | ≥ 0.2 | ≤ −0.1 | – |
+| `a1_abs` | `sum(\|delta\|)_perGene` | - | – | ≥ 0.2 |
+| `a2_mp` | `dist_m_p` | ≥ 0.1 | ≤ −0.1 | – |
+| `a2_abs` | `as_value` | - | – | ≥ 0.1 |
+
+The asymmetric cut-offs of `a1_mp` compensate the maternal bias of the AR values in this dataset.
+The cut-offs were optimized on the evaluation data and should be adapted for other datasets.
+
+---
+
+
+## 9. References
+
+- **STARE / gABC score:** Hecker, D. et al. (2023). The adapted Activity-By-Contact model for enhancer–gene
+  assignment and its application to single-cell data. *Bioinformatics* 39, btad062.
+  https://doi.org/10.1093/bioinformatics/btad062
+- **Allelome.PRO2 / Allelome.LINK:** Hasenbein, T.P. et al. (2025). Allele-specific genomics decodes gene targets
+  and mechanisms of the non-coding genome. *Nucleic Acids Res.* 53, gkaf912. https://doi.org/10.1093/nar/gkaf912
