@@ -110,8 +110,6 @@ The cut-offs must satisfy `0 ≤ paternal-cutoff < maternal-cutoff ≤ 1` and `g
 | `a2_mp` | Allelic Enhancer Counts per Gene | maternal/paternal version |
 | `a2_abs` | Allelic Enhancer Counts per Gene | absolute version |
 
-**Notation:** $r$ = enhancer, $g$ = gene, $R_g$ = all enhancers of gene $g$ after the gABC cut-off,
-$AR_r$ = allelic ratio of enhancer $r$.
 
 ---
 
