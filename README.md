@@ -75,7 +75,7 @@ python as_scoring.py \
     --genes-ar rna_locus_table.txt \
     --peaks-ar peak_locus_table.txt \
     --approach selected_approach \
-    --output   output folder \
+    --output   output_folder \
     --gabc-cutoff x \
     --maternal-cutoff x \
     --paternal-cutoff x
@@ -103,12 +103,12 @@ The cut-offs must satisfy `0 ≤ paternal-cutoff < maternal-cutoff ≤ 1` and `g
 
 ## 4. Approaches
 
-| Name | Approach | Version | 
-|---|---|---|---|---|
-| `a1_mp` | Allelic Enhancer Activity Distance | maternal/paternal version | 
-| `a1_abs` | Allelic Enhancer Activity Distance | absolute version | 
+| Name | Approach | Version |
+|---|---|---|
+| `a1_mp` | Allelic Enhancer Activity Distance | maternal/paternal version |
+| `a1_abs` | Allelic Enhancer Activity Distance | absolute version |
 | `a2_mp` | Allelic Enhancer Counts per Gene | maternal/paternal version |
-| `a2_abs` | Allelic Enhancer Counts per Gene | absolute version | 
+| `a2_abs` | Allelic Enhancer Counts per Gene | absolute version |
 
 **Notation:** $r$ = enhancer, $g$ = gene, $R_g$ = all enhancers of gene $g$ after the gABC cut-off,
 $AR_r$ = allelic ratio of enhancer $r$.
@@ -133,7 +133,7 @@ of the filtered STARE file plus the following columns. Gene-level values are rep
 **Approach 1 maternal/paternal specific version**
 
 | Column | Symbol | Description |
-|---|---|---|---|
+|---|---|---|
 | `gmABC` | $gABC_{r,g,m}$ | maternal gABC score |
 | `gpABC` | $gABC_{r,g,p}$ | paternal gABC score |
 | `delta` | $\Delta^1_{r,g}$ | difference of maternal and paternal gABC score |
@@ -141,38 +141,37 @@ of the filtered STARE file plus the following columns. Gene-level values are rep
 **Approach 1 absolute version**
 
 | Column | Symbol | Description |
-|---|---|---|---|
+|---|---|---|
 | `gmABC` | $gABC_{r,g,m}$ | maternal gABC score |
 | `gpABC` | $gABC_{r,g,p}$ | paternal gABC score |
-| `delta` | $\Delta^1_{r,g}$ | difference of maternal and paternal gABC score |
-| `gene_sum(ABC)` | $\sum_{i \in R_g} gABC_{i,g}$ | `a1_abs` | sum of gABC scores of the gene |
-| `ABC_scaled` | $gABC^{scaled}_{r,g}$  | gABC score scaled per gene |
-| `\|delta\|` | $\|\Delta^1_{r,g}\|$ |  absolute scaled difference per interaction |
+| `gene_sum(ABC)` | $\sum_{i \in R_g} gABC_{i,g}$ | sum of gABC scores of the gene |
+| `ABC_scaled` | $gABC^{scaled}_{r,g}$ | gABC score scaled per gene |
+| `\|delta\|` | $\|\Delta^1_{r,g}\|$ | absolute scaled difference per interaction |
 | `sum(\|delta\|)_perGene` | $\|\Delta^1_g\|$ | sum of \|delta\| per gene |
 
 **Approach 2 maternal/paternal specific version**
 
 | Column | Symbol | Description |
-|---|---|---|---|
+|---|---|---|
 | `nEnhancer` | $\|R_g\|$ | number of enhancers of the gene after the gABC cut-off |
 | `gene_sum(ABC)` | $\sum_{i \in R_g} gABC_{i,g}$ | sum of gABC scores of the gene |
 | `ABC_scaled` | $gABC^{scaled}_{r,g}$ | gABC score scaled per gene |
-| `nEnhancer_m` / `nEnhancer_p` | $n^m_g$ / $n^p_g$ |  number of maternal / paternal enhancers |
+| `nEnhancer_m` / `nEnhancer_p` | $n^m_g$ / $n^p_g$ | number of maternal / paternal enhancers |
 | `sum(gABC)m` / `sum(gABC)p` | $S^m_g$ / $S^p_g$ | summed scaled gABC of maternal / paternal enhancers |
 | `maternal_value` / `paternal_value` | $M_g$ / $P_g$ | maternal / paternal gene score |
 | `dist_m_p` | $\Delta^2_g$ | difference of maternal and paternal score |
-| `prediction_value` |  +1 maternal, −1 paternal, 0 biallelic (sign of $\Delta^2_g$) |
+| `prediction_value` | $\mathrm{sign}(\Delta^2_g)$ | +1 maternal, −1 paternal, 0 biallelic (sign of $\Delta^2_g$) |
 
 **Approach 2 absolute version**
 
-| Column | Symbol | Version | Description |
-|---|---|---|---|
-| `nEnhancer` | $\|R_g\|$ | both | number of enhancers of the gene after the gABC cut-off |
-| `gene_sum(ABC)` | $\sum_{i \in R_g} gABC_{i,g}$ | both | sum of gABC scores of the gene |
-| `ABC_scaled` | $gABC^{scaled}_{r,g}$ | both | gABC score scaled per gene |
-| `nEnhancer_a` | $n^a_g$ | `a2_abs` | number of allele-specific enhancers |
-| `sum(gABC)a` | $S^a_g$ | `a2_abs` | summed scaled gABC of allele-specific enhancers |
-| `as_value` | $A_g$ | `a2_abs` | allele-specific gene score |
+| Column | Symbol | Description |
+|---|---|---|
+| `nEnhancer` | $\|R_g\|$ | number of enhancers of the gene after the gABC cut-off |
+| `gene_sum(ABC)` | $\sum_{i \in R_g} gABC_{i,g}$ | sum of gABC scores of the gene |
+| `ABC_scaled` | $gABC^{scaled}_{r,g}$ | gABC score scaled per gene |
+| `nEnhancer_a` | $n^a_g$ | number of allele-specific enhancers |
+| `sum(gABC)a` | $S^a_g$ | summed scaled gABC of allele-specific enhancers |
+| `as_value` | $A_g$ | allele-specific gene score |
 
 ---
 
@@ -181,12 +180,12 @@ of the filtered STARE file plus the following columns. Gene-level values are rep
 asinteractions calculates the scores but does not apply a final classification cut-off. In the thesis, the following gene-level cut-offs were chosen with precision–recall
 analyses against the gene AR from Allelome.PRO2:
 
-| Approach | Column | Maternal  | Paternal | allele-specific |
-|---|---|---|---|
+| Approach | Column | Maternal | Paternal | Allele-specific |
+|---|---|---|---|---|
 | `a1_mp` | `delta` summed per gene | ≥ 0.2 | ≤ −0.1 | – |
-| `a1_abs` | `sum(\|delta\|)_perGene` | - | – | ≥ 0.2 |
+| `a1_abs` | `sum(\|delta\|)_perGene` | – | – | ≥ 0.2 |
 | `a2_mp` | `dist_m_p` | ≥ 0.1 | ≤ −0.1 | – |
-| `a2_abs` | `as_value` | - | – | ≥ 0.1 |
+| `a2_abs` | `as_value` | – | – | ≥ 0.1 |
 
 The asymmetric cut-offs of `a1_mp` compensate the maternal bias of the AR values in this dataset.
 The cut-offs were optimized on the evaluation data and should be adapted for other datasets.
@@ -194,7 +193,7 @@ The cut-offs were optimized on the evaluation data and should be adapted for oth
 ---
 
 
-## 9. References
+## 7. References
 
 - **STARE / gABC score:** Hecker, D. et al. (2023). The adapted Activity-By-Contact model for enhancer–gene
   assignment and its application to single-cell data. *Bioinformatics* 39, btad062.
